@@ -10,6 +10,12 @@ const { getDiscountRate, getAllCategories, formatCurrency } = require('../utils'
  * @returns {Promise<Object>}
  */
 async function getProducts() {
+  const products = await fetchProducts();
+
+  return {
+    products,
+    count: products.length
+  };
   // 請實作此函式
   // 提示：使用 fetchProducts() 取得產品陣列
   // 回傳格式：{ products, count: 產品數量 }
@@ -21,6 +27,9 @@ async function getProducts() {
  * @returns {Promise<Array>}
  */
 async function getProductsByCategory(category) {
+   const products = await fetchProducts();
+
+  return products.filter(product => product.category === category);
   // 請實作此函式
   // 提示：使用 fetchProducts() 取得所有產品後，篩選出符合 category 的產品
   // 回傳格式：篩選後的產品陣列
@@ -32,6 +41,9 @@ async function getProductsByCategory(category) {
  * @returns {Promise<Object|null>}
  */
 async function getProductById(productId) {
+    const products = await fetchProducts();
+
+  return products.find(product => product.id === productId) || null;
   // 請實作此函式
   // 提示：使用 fetchProducts() 取得所有產品後，找出 id 符合的產品
   // 若找不到，回傳 null
@@ -42,6 +54,9 @@ async function getProductById(productId) {
  * @returns {Promise<Array>}
  */
 async function getCategories() {
+    const products = await fetchProducts();
+
+  return getAllCategories(products);
   // 請實作此函式
   // 提示：使用 fetchProducts() 取得所有產品後，代入到 utils getAllCategories()
 }
@@ -51,6 +66,21 @@ async function getCategories() {
  * @param {Array} products - 產品陣列
  */
 function displayProducts(products) {
+   if (!products || products.length === 0) {
+    console.log('沒有產品資料');
+    return;
+  }
+
+  console.log('產品列表：');
+  console.log('----------------------------------------');
+
+  products.forEach((product, index) => {
+    console.log(`${index + 1}. ${product.title}`);
+    console.log(`   分類：${product.category}`);
+    console.log(`   原價：${formatCurrency(product.origin_price)}`);
+    console.log(`   售價：${formatCurrency(product.price)} (${getDiscountRate(product)})`);
+    console.log('----------------------------------------');
+  });
   // 請實作此函式
   // 提示：使用 forEach 遍歷產品陣列，依序輸出每筆產品資訊
   // 會使用到 utils getDiscountRate() 計算折扣率，以及 utils formatCurrency() 格式化金額

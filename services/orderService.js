@@ -11,6 +11,28 @@ const { validateOrderUser, formatDate, getDaysAgo, formatCurrency } = require('.
  * @returns {Promise<Object>}
  */
 async function placeOrder(userInfo) {
+   const validateResult = validateOrderUser(userInfo);
+
+  if (!validateResult.isValid) {
+    return {
+      success: false,
+      errors: validateResult.errors
+    };
+  }
+
+  try {
+    const data = await createOrder(userInfo);
+
+    return {
+      success: true,
+      data
+    };
+  } catch (error) {
+    return {
+      success: false,
+      errors: [error.message]
+    };
+  }
   // 請實作此函式
   // 提示：先用 utils validateOrderUser() 驗證使用者資料，驗證失敗時回傳 { success: false, errors: [...] }
   // 驗證通過後，呼叫 createOrder() 建立訂單
@@ -22,6 +44,8 @@ async function placeOrder(userInfo) {
  * @returns {Promise<Array>}
  */
 async function getOrders() {
+   const orders = await fetchOrders();
+  return orders;
   // 請實作此函式
   // 提示：呼叫 fetchOrders() 取得訂單陣列並回傳
 }
@@ -31,6 +55,8 @@ async function getOrders() {
  * @returns {Promise<Array>}
  */
 async function getUnpaidOrders() {
+   const orders = await fetchOrders();
+  return orders.filter(order => order.paid === false);
   // 請實作此函式
   // 提示：呼叫 fetchOrders() 後，篩選出 paid 為 false 的訂單
 }
@@ -40,6 +66,8 @@ async function getUnpaidOrders() {
  * @returns {Promise<Array>}
  */
 async function getPaidOrders() {
+   const orders = await fetchOrders();
+  return orders.filter(order => order.paid === true);
   // 請實作此函式
   // 提示：呼叫 fetchOrders() 後，篩選出 paid 為 true 的訂單
 }
@@ -51,6 +79,19 @@ async function getPaidOrders() {
  * @returns {Promise<Object>}
  */
 async function updatePaymentStatus(orderId, isPaid) {
+    try {
+    const data = await updateOrderStatus(orderId, isPaid);
+
+    return {
+      success: true,
+      data
+    };
+  } catch (error) {
+    return {
+      success: false,
+      error: error.message
+    };
+  }
   // 請實作此函式
   // 提示：呼叫 updateOrderStatus()
   // 回傳格式：{ success: true, data: ... } / { success: false, error: ... }
@@ -62,6 +103,19 @@ async function updatePaymentStatus(orderId, isPaid) {
  * @returns {Promise<Object>}
  */
 async function removeOrder(orderId) {
+    try {
+    const data = await deleteOrder(orderId);
+
+    return {
+      success: true,
+      data
+    };
+  } catch (error) {
+    return {
+      success: false,
+      error: error.message
+    };
+  }
   // 請實作此函式
   // 提示：呼叫 deleteOrder()
   // 回傳格式：{ success: true, data: ... } / { success: false, error: ... }
@@ -85,6 +139,17 @@ async function removeOrder(orderId) {
  */
 function formatOrder(order) {
   // 請實作此函式
+   return {
+    id: order.id,
+    user: order.user,
+    products: order.products,
+    total: order.total,
+    totalFormatted: formatCurrency(order.total),
+    paid: order.paid,
+    paidText: order.paid ? '已付款' : '未付款',
+    createdAt: formatDate(order.createdAt),
+    daysAgo: getDaysAgo(order.createdAt)
+  };
 }
 
 /**
@@ -92,6 +157,36 @@ function formatOrder(order) {
  * @param {Array} orders - 訂單陣列
  */
 function displayOrders(orders) {
+   if (!orders || orders.length === 0) {
+    console.log('沒有訂單');
+    return;
+  }
+
+  console.log('訂單列表：');
+  console.log('========================================');
+
+  orders.forEach((order, index) => {
+    const formattedOrder = formatOrder(order);
+
+    console.log(`訂單 ${index + 1}`);
+    console.log('----------------------------------------');
+    console.log(`訂單編號：${formattedOrder.id}`);
+    console.log(`顧客姓名：${formattedOrder.user.name}`);
+    console.log(`聯絡電話：${formattedOrder.user.tel}`);
+    console.log(`寄送地址：${formattedOrder.user.address}`);
+    console.log(`付款方式：${formattedOrder.user.payment}`);
+    console.log(`訂單金額：${formattedOrder.totalFormatted}`);
+    console.log(`付款狀態：${formattedOrder.paidText}`);
+    console.log(`建立時間：${formattedOrder.createdAt} (${formattedOrder.daysAgo})`);
+    console.log('----------------------------------------');
+    console.log('商品明細：');
+
+    formattedOrder.products.forEach(item => {
+      console.log(`  - ${item.title} x ${item.quantity}`);
+    });
+
+    console.log('========================================');
+  });
   // 請實作此函式
   // 提示：先判斷訂單陣列是否為空，若空則輸出「沒有訂單」
   // 使用 formatOrder() 格式化每筆訂單後再輸出

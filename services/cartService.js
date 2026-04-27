@@ -10,6 +10,7 @@ const { validateCartQuantity, formatCurrency } = require('../utils');
  * @returns {Promise<Object>}
  */
 async function getCart() {
+   return await fetchCart();
   // 請實作此函式
   // 提示：呼叫 fetchCart() 取得購物車資料並回傳
 }
@@ -21,6 +22,28 @@ async function getCart() {
  * @returns {Promise<Object>}
  */
 async function addProductToCart(productId, quantity) {
+   const validateResult = validateCartQuantity(quantity);
+
+  if (!validateResult.isValid) {
+    return {
+      success: false,
+      error: validateResult.error
+    };
+  }
+
+  try {
+    const data = await addToCart(productId, quantity);
+
+    return {
+      success: true,
+      data
+    };
+  } catch (error) {
+    return {
+      success: false,
+      error: error.message
+    };
+  }
   // 請實作此函式
   // 提示：先用 utils validateCartQuantity() 驗證數量，驗證失敗時回傳 { success: false, error: ... }
   // 驗證通過後，呼叫 addToCart() 加入購物車
@@ -34,6 +57,28 @@ async function addProductToCart(productId, quantity) {
  * @returns {Promise<Object>}
  */
 async function updateProduct(cartId, quantity) {
+  const validateResult = validateCartQuantity(quantity);
+
+  if (!validateResult.isValid) {
+    return {
+      success: false,
+      error: validateResult.error
+    };
+  }
+
+  try {
+    const data = await updateCartItem(cartId, quantity);
+
+    return {
+      success: true,
+      data
+    };
+  } catch (error) {
+    return {
+      success: false,
+      error: error.message
+    };
+  }
   // 請實作此函式
   // 提示：先用 utils validateCartQuantity() 驗證數量，驗證失敗時回傳 { success: false, error: ... }
   // 驗證通過後，呼叫 updateCartItem() 更新數量
@@ -46,6 +91,19 @@ async function updateProduct(cartId, quantity) {
  * @returns {Promise<Object>}
  */
 async function removeProduct(cartId) {
+   try {
+    const data = await deleteCartItem(cartId);
+
+    return {
+      success: true,
+      data
+    };
+  } catch (error) {
+    return {
+      success: false,
+      error: error.message
+    };
+  }
   // 請實作此函式
   // 提示：呼叫 deleteCartItem()
   // 回傳格式：{ success: true, data: ... } / { success: false, error: ... }
@@ -56,6 +114,19 @@ async function removeProduct(cartId) {
  * @returns {Promise<Object>}
  */
 async function emptyCart() {
+    try {
+    const data = await clearCart();
+
+    return {
+      success: true,
+      data
+    };
+  } catch (error) {
+    return {
+      success: false,
+      error: error.message
+    };
+  }
   // 請實作此函式
   // 提示：呼叫 clearCart()
   // 回傳格式：{ success: true, data: ... } 
@@ -66,6 +137,23 @@ async function emptyCart() {
  * @returns {Promise<Object>}
  */
 async function getCartTotal() {
+ const cart = await fetchCart();
+  const carts = cart.carts || [];
+
+  const total = Number(cart.total || 0);
+  const finalTotal = Number(cart.finalTotal || 0);
+
+  const itemCount = carts.reduce((sum, item) => {
+    const quantity = Number(item.quantity || 0);
+
+    return sum + quantity;
+  }, 0);
+
+  return {
+    total,
+    finalTotal,
+    itemCount
+  };
   // 請實作此函式
   // 提示：呼叫 fetchCart() 取得購物車資料
   // 回傳格式：{ total: 原始金額, finalTotal: 折扣後金額, itemCount: 商品筆數 }
@@ -76,6 +164,26 @@ async function getCartTotal() {
  * @param {Object} cart - 購物車資料
  */
 function displayCart(cart) {
+    if (!cart || !cart.carts || cart.carts.length === 0) {
+    console.log('購物車是空的');
+    return;
+  }
+
+  console.log('購物車內容：');
+  console.log('----------------------------------------');
+
+  cart.carts.forEach((item, index) => {
+    const subtotal = item.product.price * item.quantity;
+
+    console.log(`${index + 1}. ${item.product.title}`);
+    console.log(`   數量：${item.quantity}`);
+    console.log(`   單價：${formatCurrency(item.product.price)}`);
+    console.log(`   小計：${formatCurrency(subtotal)}`);
+    console.log('----------------------------------------');
+  });
+
+  console.log(`商品總計：${formatCurrency(cart.total || 0)}`);
+  console.log(`折扣後金額：${formatCurrency(cart.finalTotal || cart.total || 0)}`);
   // 請實作此函式
   // 提示：先判斷購物車是否為空（cart.carts 不存在或長度為 0），若空則輸出「購物車是空的」
   // 會使用到 utils formatCurrency() 來格式化金額
